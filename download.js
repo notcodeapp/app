@@ -4,6 +4,14 @@ const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
+const params = new URLSearchParams(location.search);
+let selectedPlatform = (params.get("platform") || "").toLowerCase();
+if (!["android", "windows"].includes(selectedPlatform)) {
+  selectedPlatform = /android/i.test(navigator.userAgent) ? "android" : "windows";
+}
+
+const tabAndroid = document.getElementById("tab-android");
+const tabWindows = document.getElementById("tab-windows");
 const stateEls = {
   loading: document.getElementById("state-loading"),
   ready: document.getElementById("state-ready"),
@@ -17,16 +25,24 @@ function show(name) {
   }
 }
 
+function updateTabs() {
+  tabAndroid.classList.toggle("active", selectedPlatform === "android");
+  tabWindows.classList.toggle("active", selectedPlatform === "windows");
+}
+
 function pickApk(release) {
-  const apks = (release.assets || []).filter((a) =>
-    a.name.toLowerCase().endsWith(".apk")
-  );
+  const apks = (release.assets || []).filter((a) => a.name.toLowerCase().endsWith(".apk"));
   return (
     apks.find((a) => /universal/i.test(a.name)) ||
     apks.find((a) => !/debug/i.test(a.name)) ||
     apks[0] ||
     null
   );
+}
+
+function pickExe(release) {
+  const exes = (release.assets || []).filter((a) => a.name.toLowerCase().endsWith(".exe"));
+  return exes.find((a) => /setup/i.test(a.name)) || exes[0] || null;
 }
 
 function startDownload(url) {
@@ -50,51 +66,54 @@ function formatDate(iso) {
   });
 }
 
+let cachedRelease = null;
 let currentDownloadUrl = null;
 
-async function loadTargetRelease() {
-  show("loading");
-  const tag = new URLSearchParams(location.search).get("tag");
-  const url = tag
-    ? `${API}/releases/tags/${encodeURIComponent(tag)}`
-    : `${API}/releases/latest`;
-  let release;
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (res.status === 404) {
-      show("empty");
-      return;
-    }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    release = await res.json();
-  } catch {
-    show("error");
-    return;
-  }
-  const apk = pickApk(release);
-  if (!apk) {
+function renderSelectedAsset(autoStart = false) {
+  if (!cachedRelease) return;
+  updateTabs();
+  const asset = selectedPlatform === "windows" ? pickExe(cachedRelease) : pickApk(cachedRelease);
+  if (!asset) {
     show("empty");
     return;
   }
-  currentDownloadUrl = apk.browser_download_url;
+  currentDownloadUrl = asset.browser_download_url;
+  document.getElementById("ready-title").textContent =
+    selectedPlatform === "windows" ? "NotCode Desktop для Windows" : "NotCode для Android";
+  document.getElementById("ready-lead").textContent =
+    autoStart
+      ? "Загрузка началась автоматически. Если браузер не начал скачивание — нажмите кнопку ниже."
+      : "Нажмите «Скачать файл», чтобы загрузить установщик.";
   document.getElementById("ready-version").textContent =
-    release.tag_name || release.name || "—";
-  document.getElementById("ready-file").textContent = apk.name;
-  document.getElementById("ready-size").textContent = formatSize(apk.size);
+    cachedRelease.tag_name || cachedRelease.name || "—";
+  document.getElementById("ready-file").textContent = asset.name;
+  document.getElementById("ready-size").textContent = formatSize(asset.size);
   document.getElementById("ready-release-link").href =
-    release.html_url || RELEASES_PAGE;
+    cachedRelease.html_url || RELEASES_PAGE;
   show("ready");
-  setTimeout(() => startDownload(currentDownloadUrl), 600);
+  if (autoStart) setTimeout(() => startDownload(currentDownloadUrl), 500);
 }
 
-document.getElementById("retry-download").addEventListener("click", () => {
-  if (currentDownloadUrl) startDownload(currentDownloadUrl);
-});
-document.getElementById("retry-inline").addEventListener("click", () => {
-  if (currentDownloadUrl) startDownload(currentDownloadUrl);
-});
+async function loadTargetRelease() {
+  show("loading");
+  updateTabs();
+  const tag = params.get("tag");
+  const url = tag ? `${API}/releases/tags/${encodeURIComponent(tag)}` : `${API}/releases/latest`;
+  try {
+    const res = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+    if (res.status === 404) { show("empty"); return; }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cachedRelease = await res.json();
+    renderSelectedAsset(Boolean(params.get("platform")));
+  } catch {
+    show("error");
+  }
+}
+
+tabAndroid.addEventListener("click", () => { selectedPlatform = "android"; renderSelectedAsset(false); });
+tabWindows.addEventListener("click", () => { selectedPlatform = "windows"; renderSelectedAsset(false); });
+document.getElementById("retry-download").addEventListener("click", () => { if (currentDownloadUrl) startDownload(currentDownloadUrl); });
+document.getElementById("retry-inline").addEventListener("click", () => { if (currentDownloadUrl) startDownload(currentDownloadUrl); });
 document.getElementById("retry-fetch").addEventListener("click", loadTargetRelease);
 
 async function loadReleaseList() {
@@ -102,9 +121,7 @@ async function loadReleaseList() {
   const statusEl = document.getElementById("versions-status");
   let releases;
   try {
-    const res = await fetch(`${API}/releases?per_page=10`, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
+    const res = await fetch(`${API}/releases?per_page=10`, { headers: { Accept: "application/vnd.github+json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     releases = await res.json();
   } catch {
@@ -118,10 +135,7 @@ async function loadReleaseList() {
     return;
   }
   const published = releases.filter((r) => !r.draft);
-  if (published.length === 0) {
-    statusEl.textContent = "Релизов пока нет — первый уже готовится.";
-    return;
-  }
+  if (published.length === 0) { statusEl.textContent = "Релизов пока нет."; return; }
   statusEl.remove();
   published.forEach((release, index) => {
     const row = document.createElement("div");
@@ -153,7 +167,17 @@ async function loadReleaseList() {
       dl.className = "release-apk";
       dl.href = apk.browser_download_url;
       dl.rel = "noopener";
-      dl.textContent = `Скачать APK · ${formatSize(apk.size)}`;
+      dl.textContent = `APK · ${formatSize(apk.size)}`;
+      links.appendChild(dl);
+    }
+
+    const exe = pickExe(release);
+    if (exe) {
+      const dl = document.createElement("a");
+      dl.className = "release-apk exe";
+      dl.href = exe.browser_download_url;
+      dl.rel = "noopener";
+      dl.textContent = `Windows EXE · ${formatSize(exe.size)}`;
       links.appendChild(dl);
     }
 
