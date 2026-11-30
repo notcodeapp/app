@@ -260,20 +260,26 @@ h1 span { color: var(--accent); }
 .project-download:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Feature Strip */
-.feature-strip { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: rgba(20, 23, 26, 0.6); }
+.feature-strip {
+  width: 100%;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(20, 23, 26, 0.72);
+}
 .feature-strip p {
   min-height: 64px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 0;
-  margin: 0;
+  margin-block: 0;
   padding: 12px 0;
   color: var(--muted);
   font-size: 12px;
 }
 .feature-strip b { margin-right: auto; color: var(--lime); font-size: 13px; }
 .feature-strip span { padding: 0 16px; border-left: 1px solid var(--border); }
+.feature-strip span:last-child { padding-right: 0; }
 
 /* Section Head & Features */
 .section-head { max-width: 680px; padding-top: 76px; }
