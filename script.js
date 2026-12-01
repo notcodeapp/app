@@ -19,7 +19,7 @@ async function showLatestRelease() {
     const assets = release.assets || [];
     const apk = assets.find((a) => a.name.toLowerCase().endsWith(".apk"));
     const exe = assets.find((a) => a.name.toLowerCase().endsWith(".exe"));
-    const tag = release.tag_name || release.name || "v1.2.8";
+    const tag = release.tag_name || release.name || "v1.2.9";
     if (chipTop) chipTop.textContent = `${tag} · LATEST`;
     if (apk && chipAndroid) {
       chipAndroid.textContent = `APK · ${tag}`;
