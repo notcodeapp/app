@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#191c20" />
+    <meta
+      name="description"
+      content="Дорожная карта и цели NotCode: экосистема плагинов, Windows GUI, Roblox Studio, Godot, Unity, Unreal, сборка и облачная инфраструктура."
+    />
+    <title>Цели и план развития — NotCode</title>
+    <link rel="icon" href="assets/notcode-app-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .goals-main { padding: 48px 0 76px; }
+      .goals-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 28px;
+      }
+      .goals-hero h1 {
+        margin: 8px 0 12px;
+        font-size: clamp(32px, 5vw, 52px);
+        line-height: 1.04;
+        letter-spacing: -.04em;
+      }
+      .goals-hero h1 span { color: var(--accent); }
+      .goals-lead { margin: 0; max-width: 660px; color: var(--muted); font-size: 15px; line-height: 1.65; }
+      .goals-summary {
+        min-width: 270px;
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--surface);
+      }
+      .goals-summary-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .goals-summary-top b { font-size: 24px; letter-spacing: -.04em; color: var(--lime); }
+      .goals-summary-top span { font-size: 12px; color: var(--muted); font-weight: 700; }
+      .goals-bar {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .goals-bar-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), var(--lime));
+        transition: width .4s ease;
+      }
+      .goals-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 26px;
+      }
+      .filter-chip {
+        cursor: pointer;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        padding: 8px 15px;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        transition: .16s;
+      }
+      .filter-chip:hover { color: var(--ink); border-color: #4f5862; }
+      .filter-chip.active {
+        border-color: var(--accent);
+        background: var(--primary-cont);
+        color: var(--accent);
+      }
+      .goals-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        align-items: start;
+      }
+      .goal-card {
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: linear-gradient(160deg, var(--surface), #1a1e23);
+        padding: 22px;
+      }
+      .goal-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .goal-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(57, 217, 138, 0.35);
+        background: var(--primary-cont);
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .goal-card h2 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: -.03em;
+        line-height: 1.2;
+      }
+      .goal-desc {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .goal-count {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--soft-muted);
+        white-space: nowrap;
+        padding-top: 4px;
+      }
+      .goal-subhead {
+        margin: 16px 0 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--cyan);
+      }
+      .goal-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 7px;
+      }
+      .goal-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 11px;
+        background: rgba(20, 23, 26, 0.55);
+        border: 1px solid rgba(48, 54, 60, 0.7);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .goal-box {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+        border-radius: 6px;
+        border: 1.5px solid #4c5661;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 900;
+        color: transparent;
+      }
+      .goal-item.done {
+        border-color: rgba(57, 217, 138, 0.3);
+        background: rgba(24, 56, 41, 0.35);
+      }
+      .goal-item.done .goal-box {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #07150e;
+      }
+      .goal-item.done .goal-text {
+        color: var(--muted);
+        text-decoration: line-through;
+        text-decoration-thickness: 1.6px;
+        text-decoration-color: rgba(57, 217, 138, 0.75);
+      }
+      .goal-tag {
+        margin-left: auto;
+        flex: none;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(57, 217, 138, 0.14);
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .goal-tag.wip {
+        background: rgba(79, 140, 255, 0.16);
+        color: #8ab4ff;
+      }
+      .milestone-box {
+        margin-top: 14px;
+        padding: 13px 14px;
+        border-radius: 14px;
+        border: 1px dashed rgba(196, 241, 107, 0.45);
+        background: rgba(196, 241, 107, 0.06);
+      }
+      .milestone-box b { display: block; font-size: 13px; color: var(--lime); margin-bottom: 4px; }
+      .milestone-box p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+      @media (max-width: 900px) {
+        .goals-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header wrap">
+      <a class="brand" href="index.html" aria-label="NotCode — на главную">
+        <img src="assets/notcode-app-icon.svg" alt="" width="38" height="38" />
+        <span>notcode<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Навигация">
+        <a class="nav-link" href="index.html#features">Возможности</a>
+        <a class="nav-link" href="index.html#platforms">Платформы</a>
+        <a class="header-link header-link-ghost active" href="goals.html">Цели</a>
+        <a class="header-link" href="download.html">
+          Скачать
+          <span aria-hidden="true">↓</span>
+        </a>
+      </nav>
+    </header>
+
+    <main class="goals-main wrap">
+      <section class="goals-hero">
+        <div>
+          <span class="section-label">ROADMAP · ПЛАН РАЗВИТИЯ</span>
+          <h1>Цели <span>NotCode</span></h1>
+          <p class="goals-lead">
+            Открытая дорожная карта проекта: от экосистемы плагинов и эмулятора Windows до полноценной интеграции
+            Roblox Studio, Godot, Unity, Unreal Engine и облачной сборки. Готовые пункты зачёркнуты.
+          </p>
+        </div>
+        <div class="goals-summary">
+          <div class="goals-summary-top">
+            <b id="goals-percent">0%</b>
+            <span id="goals-counter">0 / 0 готово</span>
+          </div>
+          <div class="goals-bar"><div class="goals-bar-fill" id="goals-bar-fill"></div></div>
+        </div>
+      </section>
+
+      <div class="goals-filters" role="tablist" aria-label="Фильтр целей">
+        <button class="filter-chip active" data-filter="all" type="button">Все пункты</button>
+        <button class="filter-chip" data-filter="todo" type="button">В планах</button>
+        <button class="filter-chip" data-filter="done" type="button">Готово ✓</button>
+      </div>
+
+      <section class="goals-grid" id="goals-grid">
+        <!-- 1. NotCode Ecosystem -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">01</span>
+              <h2>NotCode Ecosystem</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Единая экосистема расширений и интеграций.</p>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Система плагинов</span><span class="goal-tag wip">база есть</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Система коннекторов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка Claude Skills</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка OpenAI Codex Skills</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка Skills других разработчиков</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Универсальная система Skills для любых AI-моделей</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Поддержка MCP-серверов</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Собственный формат расширений NotCode</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">NotCode Marketplace</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Установка расширений в один клик</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое обновление расширений</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">API и SDK для разработчиков плагинов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Система разрешений и безопасности расширений</span></li>
+          </ul>
+        </article>
+
+        <!-- 2. NotCode Desktop & Windows -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">02</span>
+              <h2>NotCode Desktop &amp; Windows</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Интеграция полноценной Windows-среды с графическим интерфейсом.</p>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск Windows с графическим интерфейсом внутри NotCode</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция виртуальной Windows</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление Windows через AI-агента</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление мышью и клавиатурой</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Интеграция CMD</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Интеграция PowerShell</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск сторонних приложений</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Работа с файловой системой Windows</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматизация GUI-приложений</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Computer Use для AI-моделей</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Удалённое управление Windows с Android</span></li>
+          </ul>
+        </article>
+
+        <!-- 3. Roblox Studio Integration -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">03</span>
+              <h2>Roblox Studio Integration</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Первоначальная цель — научить NotCode самостоятельно управлять Roblox Studio.</p>
+
+          <div class="goal-subhead">Первый этап — управление оригинальным Roblox Studio</div>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск Roblox Studio в эмуляторе Windows</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание Roblox Studio Bridge</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Подключение Roblox Studio к NotCode</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление Studio через AI-агента</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Получение структуры проекта</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание объектов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Редактирование объектов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление Explorer</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление Properties</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание Script и LocalScript</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Написание и редактирование Luau</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск Play Test</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Получение ошибок из Output</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое исправление ошибок</span></li>
+          </ul>
+
+          <div class="goal-subhead">Второй этап — собственный порт</div>
+          <ul class="goal-list">
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Исследование архитектуры облегчённого редактора</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Разработка собственного Roblox-редактора</span><span class="goal-tag wip">в разработке</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка Luau</span><span class="goal-tag wip">в разработке</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа с Roblox-проектами</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание и редактирование игровых объектов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Оптимизация для слабых устройств</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция AI-агента</span></li>
+          </ul>
+
+          <div class="milestone-box">
+            <b>YouTube milestone · 100 подписчиков</b>
+            <p>После достижения 100 подписчиков на @notcodeapp — анонс разработки собственного облегчённого редактора.</p>
+          </div>
+        </article>
+
+        <!-- 4. NotCode Build, Run & Debug -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">04</span>
+              <h2>NotCode Build, Run &amp; Debug</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Полноценная система запуска, тестирования и отладки проектов непосредственно внутри NotCode.</p>
+          <ul class="goal-list">
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Кнопка Run — запуск проекта</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Кнопка Test — тестирование</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Кнопка Build — сборка проекта</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Кнопка Debug — отладка</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Встроенный терминал</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Встроенная консоль</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Просмотр ошибок</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Просмотр предупреждений</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Отображение процесса выполнения</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Остановка процессов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Перезапуск приложений</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Несколько одновременно запущенных процессов</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое определение команд запуска</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Настройка окружения</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление зависимостями</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция тестирования с AI-агентом</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Анализ результатов тестирования</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое исправление ошибок</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">История сборок и запусков</span></li>
+          </ul>
+        </article>
+
+        <!-- 5. Cloud Infrastructure -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">05</span>
+              <h2>Cloud Infrastructure</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Дополнительная инфраструктура для тяжёлых задач.</p>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Облачное выполнение проектов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Облачная компиляция и сборка</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Удалённые рабочие среды</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Облачное тестирование</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Удалённый доступ к рабочему столу</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Масштабирование ресурсов под нагрузку</span></li>
+          </ul>
+        </article>
+
+        <!-- 6. Developer Ecosystem -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">06</span>
+              <h2>Developer Ecosystem</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Создание полноценной платформы для сторонних разработчиков.</p>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Публичный API NotCode</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">SDK для разработки расширений</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Документация для разработчиков</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Публикация собственных плагинов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Система версий расширений</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Каталог разработчиков</span></li>
+            <li class="goal-item done"><span class="goal-box">✓</span><span class="goal-text">Интеграция GitHub</span><span class="goal-tag">готово</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Возможность делиться конфигурациями агентов</span></li>
+          </ul>
+        </article>
+
+        <!-- 7. Game Development Integration -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">07</span>
+              <h2>Game Development Integration</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Подключение ведущих игровых движков и инструментов моддинга.</p>
+
+          <div class="goal-subhead">Godot Engine</div>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция Godot</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание и редактирование сцен</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа с GDScript и C#</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление узлами и ресурсами</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск и тестирование игр</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Анализ ошибок через AI</span></li>
+          </ul>
+
+          <div class="goal-subhead">Unity</div>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция Unity Editor</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа со сценами и GameObject</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание и редактирование компонентов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка C#</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск Play Mode</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Сборка игр</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое исправление ошибок</span></li>
+          </ul>
+
+          <div class="goal-subhead">Unreal Engine</div>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция Unreal Engine</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа с Blueprints</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка C++</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление Actor и Components</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа с уровнями</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск и тестирование</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Сборка проектов</span></li>
+          </ul>
+
+          <div class="goal-subhead">RAGE Engine</div>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Исследование возможностей интеграции RAGE</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа с доступными инструментами разработки</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Интеграция поддерживаемых форматов ресурсов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Помощь AI в работе с игровыми скриптами</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Поддержка разрешённых инструментов моддинга</span></li>
+          </ul>
+        </article>
+
+        <!-- 8. Универсальный AI Game Developer -->
+        <article class="goal-card">
+          <div class="goal-card-head">
+            <div>
+              <span class="goal-num">08</span>
+              <h2>Универсальный AI Game Developer</h2>
+            </div>
+            <span class="goal-count"></span>
+          </div>
+          <p class="goal-desc">Общая система управления игровыми движками через NotCode.</p>
+          <ul class="goal-list">
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Единый интерфейс управления игровыми проектами</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое определение игрового движка</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание игровых проектов через AI</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Создание сцен, уровней и объектов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Генерация игровых скриптов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Работа с игровыми ассетами</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Запуск игр внутри NotCode или во внешнем окне</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Автоматическое тестирование</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Анализ ошибок и логов</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Исправление ошибок AI-агентом</span></li>
+            <li class="goal-item"><span class="goal-box">✓</span><span class="goal-text">Управление игровыми проектами через голосовые и текстовые команды</span></li>
+          </ul>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap">
+      <a class="footer-brand" href="index.html"><img src="assets/notcode-app-icon.svg" alt="" /><span>notcode<span class="brand-dot">.</span></span></a>
+      <p>Команда NotCode · <span id="year">2026</span> · notcodeapp@gmail.com</p>
+      <div class="footer-links">
+        <a href="goals.html">Цели</a>
+        <a href="download.html">Скачать</a>
+        <a href="https://youtube.com/@notcodeapp" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://t.me/NotCodeAI" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <a href="https://github.com/notcodeapp/app" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </footer>
+
+    <script>
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      const items = Array.from(document.querySelectorAll(".goal-item"));
+      const doneCount = items.filter((el) => el.classList.contains("done")).length;
+      const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+      document.getElementById("goals-counter").textContent = `${doneCount} / ${items.length} готово`;
+      document.getElementById("goals-percent").textContent = `${pct}%`;
+      document.getElementById("goals-bar-fill").style.width = `${pct}%`;
+
+      document.querySelectorAll(".goal-card").forEach((card) => {
+        const cardItems = Array.from(card.querySelectorAll(".goal-item"));
+        const cardDone = cardItems.filter((el) => el.classList.contains("done")).length;
+        const badge = card.querySelector(".goal-count");
+        if (badge) badge.textContent = `${cardDone} / ${cardItems.length}`;
+      });
+
+      document.querySelectorAll(".filter-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-chip").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const filter = btn.dataset.filter;
+          items.forEach((item) => {
+            const isDone = item.classList.contains("done");
+            item.hidden = (filter === "done" && !isDone) || (filter === "todo" && isDone);
+          });
+          document.querySelectorAll(".goal-card").forEach((card) => {
+            const visible = card.querySelectorAll(".goal-item:not([hidden])").length > 0;
+            card.hidden = !visible;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -87,6 +87,17 @@ img { max-width: 100%; }
   transition: background-color .18s, transform .18s;
 }
 .header-link:hover { background: #1f4a36; transform: translateY(-1px); }
+.header-link-ghost {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.header-link-ghost:hover,
+.header-link-ghost.active {
+  border-color: var(--accent);
+  background: var(--primary-cont);
+  color: var(--accent);
+}
 
 /* Hero */
 .hero {
