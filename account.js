@@ -389,6 +389,23 @@
     toast("Коды восстановления скопированы");
   };
 
+  q("btn-download-recovery-json").onclick = () => {
+    if (!state.latestRecoveryCodes.length) return;
+    const payload = {
+      service: "NotCode",
+      account: state.user?.username || "",
+      createdAt: new Date().toISOString(),
+      recoveryCodes: state.latestRecoveryCodes,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "notcode-2fa-recovery-codes.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Коды восстановления сохранены в JSON");
+  };
+
   q("btn-twofa-disable").onclick = async () => {
     q("twofa-error").textContent = "";
     const code = q("twofa-disable-code").value.trim();

@@ -452,7 +452,10 @@
                   Сохраните коды восстановления — каждый можно использовать один раз:
                 </p>
                 <div class="acc-recovery-grid" id="twofa-recovery-list"></div>
-                <button class="acc-btn acc-btn-sm" id="btn-copy-recovery" type="button">Скопировать все коды</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="acc-btn acc-btn-sm" id="btn-copy-recovery" type="button">Скопировать все коды</button>
+                  <button class="acc-btn acc-btn-sm acc-btn-primary" id="btn-download-recovery-json" type="button">Скачать JSON</button>
+                </div>
               </div>
               <div class="acc-divider">Отключение 2FA</div>
               <label class="acc-field">
