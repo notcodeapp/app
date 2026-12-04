@@ -32,19 +32,6 @@
     for (const id of ["loading-view", "auth-view", "gate-view", "dashboard-view"]) {
       q(id).hidden = id !== viewId;
     }
-    if (viewId === "auth-view") loadCaptcha();
-  }
-
-  async function loadCaptcha() {
-    try {
-      const res = await fetch(`${API_BASE}/api/auth/captcha`);
-      const data = await res.json();
-      state.captchaId = data.id || "";
-      q("captcha-question").textContent = data.question || "—";
-      q("captcha-answer").value = "";
-    } catch {
-      q("captcha-question").textContent = "Ошибка загрузки";
-    }
   }
 
   function startResendCooldown(btn, seconds = 120) {
@@ -471,28 +458,24 @@
 
   async function requestEmailLoginCode(triggerBtn) {
     const email = q("email-login-input").value.trim();
-    const captchaAnswer = q("captcha-answer").value.trim();
     q("auth-error").textContent = "";
     triggerBtn.disabled = true;
     try {
       await api("/api/auth/email/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, captchaId: state.captchaId, captchaAnswer }),
+        body: JSON.stringify({ email }),
       });
       q("email-login-code-box").hidden = false;
       startResendCooldown(q("btn-email-resend"), 120);
       toast(`Код отправлен на ${email}. Проверьте также папку «Спам».`);
-      loadCaptcha();
     } catch (err) {
       q("auth-error").textContent = err.message;
-      loadCaptcha();
     } finally {
       if (triggerBtn !== q("btn-email-resend")) triggerBtn.disabled = false;
     }
   }
 
-  q("btn-captcha-refresh").onclick = loadCaptcha;
   q("btn-email-request").onclick = () => requestEmailLoginCode(q("btn-email-request"));
   q("btn-email-resend").onclick = () => requestEmailLoginCode(q("btn-email-resend"));
 
