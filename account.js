@@ -15,6 +15,7 @@
     latestSecret: "",
     latestRecoveryCodes: [],
     activeTab: "overview",
+    captchaId: "",
   };
 
   const siteSelfUrl = () => `${location.origin}${location.pathname}`;
@@ -31,6 +32,39 @@
     for (const id of ["loading-view", "auth-view", "gate-view", "dashboard-view"]) {
       q(id).hidden = id !== viewId;
     }
+    if (viewId === "auth-view") loadCaptcha();
+  }
+
+  async function loadCaptcha() {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/captcha`);
+      const data = await res.json();
+      state.captchaId = data.id || "";
+      q("captcha-question").textContent = data.question || "—";
+      q("captcha-answer").value = "";
+    } catch {
+      q("captcha-question").textContent = "Ошибка загрузки";
+    }
+  }
+
+  function startResendCooldown(btn, seconds = 120) {
+    clearInterval(btn._cooldownTimer);
+    let left = seconds;
+    const update = () => {
+      if (left <= 0) {
+        clearInterval(btn._cooldownTimer);
+        btn.disabled = false;
+        btn.textContent = "Отправить ещё раз";
+        return;
+      }
+      const m = Math.floor(left / 60);
+      const s = String(left % 60).padStart(2, "0");
+      btn.disabled = true;
+      btn.textContent = `Через ${m}:${s}`;
+      left -= 1;
+    };
+    update();
+    btn._cooldownTimer = setInterval(update, 1000);
   }
 
   function switchTab(tab) {
@@ -435,25 +469,32 @@
     location.href = `${API_BASE}/auth/google?source=site&next=${encodeURIComponent(siteSelfUrl())}`;
   };
 
-  q("btn-email-request").onclick = async () => {
-    const btn = q("btn-email-request");
+  async function requestEmailLoginCode(triggerBtn) {
     const email = q("email-login-input").value.trim();
+    const captchaAnswer = q("captcha-answer").value.trim();
     q("auth-error").textContent = "";
-    btn.disabled = true;
+    triggerBtn.disabled = true;
     try {
       await api("/api/auth/email/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, captchaId: state.captchaId, captchaAnswer }),
       });
       q("email-login-code-box").hidden = false;
-      toast(`Код отправлен на ${email}`);
+      startResendCooldown(q("btn-email-resend"), 120);
+      toast(`Код отправлен на ${email}. Проверьте также папку «Спам».`);
+      loadCaptcha();
     } catch (err) {
       q("auth-error").textContent = err.message;
+      loadCaptcha();
     } finally {
-      btn.disabled = false;
+      if (triggerBtn !== q("btn-email-resend")) triggerBtn.disabled = false;
     }
-  };
+  }
+
+  q("btn-captcha-refresh").onclick = loadCaptcha;
+  q("btn-email-request").onclick = () => requestEmailLoginCode(q("btn-email-request"));
+  q("btn-email-resend").onclick = () => requestEmailLoginCode(q("btn-email-resend"));
 
   q("btn-email-verify").onclick = async () => {
     const email = q("email-login-input").value.trim();
@@ -480,11 +521,10 @@
   q("btn-link-google").onclick = () => {
     location.href = `${API_BASE}/auth/google?token=${encodeURIComponent(state.token)}&next=${encodeURIComponent(siteSelfUrl())}`;
   };
-  q("btn-link-email-send").onclick = async () => {
-    const btn = q("btn-link-email-send");
+  async function sendLinkEmailCode(triggerBtn) {
     q("overview-error").textContent = "";
     const email = q("link-email-input").value.trim();
-    btn.disabled = true;
+    triggerBtn.disabled = true;
     try {
       await api("/api/email/link/request", {
         method: "POST",
@@ -492,13 +532,16 @@
         body: JSON.stringify({ email }),
       });
       q("link-email-code-box").hidden = false;
+      startResendCooldown(q("btn-link-email-resend"), 120);
       toast(`Код подтверждения отправлен на ${email}`);
     } catch (err) {
       q("overview-error").textContent = err.message;
     } finally {
-      btn.disabled = false;
+      if (triggerBtn !== q("btn-link-email-resend")) triggerBtn.disabled = false;
     }
-  };
+  }
+  q("btn-link-email-send").onclick = () => sendLinkEmailCode(q("btn-link-email-send"));
+  q("btn-link-email-resend").onclick = () => sendLinkEmailCode(q("btn-link-email-resend"));
   q("btn-link-email-confirm").onclick = async () => {
     q("overview-error").textContent = "";
     const email = q("link-email-input").value.trim();
@@ -550,6 +593,7 @@
   };
 
   const logout = async () => {
+    if (!confirm("Вы уверены, что хотите выйти из аккаунта NotCode?")) return;
     try {
       if (state.token) await api("/api/sessions?scope=current", { method: "DELETE" });
     } catch {}

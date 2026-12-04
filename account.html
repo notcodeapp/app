@@ -431,14 +431,27 @@
           <span>Email для одноразового кода</span>
           <input id="email-login-input" class="acc-input" type="email" autocomplete="email" placeholder="you@example.com" />
         </label>
+        <div class="acc-field">
+          <span>Проверка от ботов: <b id="captcha-question" style="color: var(--lime);">…</b></span>
+          <div style="display: flex; gap: 8px;">
+            <input id="captcha-answer" class="acc-input acc-input-mono" type="text" inputmode="numeric" placeholder="Ответ" style="flex: 1;" />
+            <button class="acc-btn acc-btn-sm" id="btn-captcha-refresh" type="button" title="Обновить пример">↻</button>
+          </div>
+        </div>
         <button class="acc-btn" id="btn-email-request" type="button" style="width: 100%;">Отправить код на почту</button>
 
         <div id="email-login-code-box" hidden style="margin-top: 14px;">
+          <p class="acc-muted" style="margin: 0 0 10px; color: #f2d18b;">
+            Не пришло письмо? Проверьте папку «Спам». Повторная отправка возможна раз в 2 минуты.
+          </p>
           <label class="acc-field">
             <span>6-значный код из письма</span>
             <input id="email-login-code" class="acc-input acc-input-mono" type="text" inputmode="numeric" maxlength="8" placeholder="000000" />
           </label>
-          <button class="acc-btn acc-btn-primary" id="btn-email-verify" type="button" style="width: 100%;">Войти с кодом</button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="acc-btn acc-btn-primary" id="btn-email-verify" type="button" style="flex: 1;">Войти с кодом</button>
+            <button class="acc-btn" id="btn-email-resend" type="button">Отправить ещё раз</button>
+          </div>
         </div>
         <p class="acc-error" id="auth-error"></p>
       </section>
@@ -534,6 +547,8 @@
                   <div id="link-email-code-box" hidden style="display: flex; gap: 8px; flex-wrap: wrap; width: 100%; margin-top: 8px;">
                     <input id="link-email-code" class="acc-input acc-input-mono" type="text" placeholder="6-значный код" style="flex: 1; min-width: 150px;" />
                     <button class="acc-btn acc-btn-sm acc-btn-primary" id="btn-link-email-confirm" type="button">Подтвердить почту</button>
+                    <button class="acc-btn acc-btn-sm" id="btn-link-email-resend" type="button">Отправить ещё раз</button>
+                    <div class="acc-muted" style="width: 100%; color: #f2d18b;">Не пришло письмо? Проверьте папку «Спам». Повторно — раз в 2 минуты.</div>
                   </div>
                 </div>
               </div>
