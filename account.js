@@ -436,8 +436,10 @@
   };
 
   q("btn-email-request").onclick = async () => {
+    const btn = q("btn-email-request");
     const email = q("email-login-input").value.trim();
     q("auth-error").textContent = "";
+    btn.disabled = true;
     try {
       await api("/api/auth/email/request", {
         method: "POST",
@@ -448,6 +450,8 @@
       toast(`Код отправлен на ${email}`);
     } catch (err) {
       q("auth-error").textContent = err.message;
+    } finally {
+      btn.disabled = false;
     }
   };
 
@@ -477,8 +481,10 @@
     location.href = `${API_BASE}/auth/google?token=${encodeURIComponent(state.token)}&next=${encodeURIComponent(siteSelfUrl())}`;
   };
   q("btn-link-email-send").onclick = async () => {
+    const btn = q("btn-link-email-send");
     q("overview-error").textContent = "";
     const email = q("link-email-input").value.trim();
+    btn.disabled = true;
     try {
       await api("/api/email/link/request", {
         method: "POST",
@@ -489,6 +495,8 @@
       toast(`Код подтверждения отправлен на ${email}`);
     } catch (err) {
       q("overview-error").textContent = err.message;
+    } finally {
+      btn.disabled = false;
     }
   };
   q("btn-link-email-confirm").onclick = async () => {
@@ -528,12 +536,16 @@
     }
   };
   q("btn-gate-send-email").onclick = async () => {
+    const btn = q("btn-gate-send-email");
     q("gate-error").textContent = "";
+    btn.disabled = true;
     try {
       const res = await api("/api/2fa/email/send", { method: "POST" });
       toast(`Код 2FA отправлен на ${res.email}`);
     } catch (err) {
       q("gate-error").textContent = err.message;
+    } finally {
+      btn.disabled = false;
     }
   };
 
