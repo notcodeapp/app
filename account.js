@@ -8,14 +8,16 @@
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || "",
     user: null,
+    providers: [],
+    chats: [],
+    activeChatId: "",
     revealedVaultIds: new Set(),
     latestSecret: "",
     latestRecoveryCodes: [],
+    activeTab: "overview",
   };
 
-  function siteSelfUrl() {
-    return `${location.origin}${location.pathname}`;
-  }
+  const siteSelfUrl = () => `${location.origin}${location.pathname}`;
 
   function toast(message) {
     const el = q("toast");
@@ -28,6 +30,16 @@
   function showView(viewId) {
     for (const id of ["loading-view", "auth-view", "gate-view", "dashboard-view"]) {
       q(id).hidden = id !== viewId;
+    }
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll(".acc-menu-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tab);
+    });
+    for (const id of ["overview", "chat", "vault", "security", "drive", "sessions"]) {
+      q(`tab-${id}`).hidden = id !== tab;
     }
   }
 
@@ -66,11 +78,14 @@
   function consumeUrlHash() {
     if (!location.hash) return {};
     const params = new URLSearchParams(location.hash.slice(1));
-    const token = params.get("token") || "";
-    const error = params.get("error") || "";
-    const drive = params.get("drive") || "";
+    const result = {
+      token: params.get("token") || "",
+      error: params.get("error") || "",
+      drive: params.get("drive") || "",
+      linked: params.get("linked") || "",
+    };
     history.replaceState(null, "", location.pathname + location.search);
-    return { token, error, drive };
+    return result;
   }
 
   function maskKey(key) {
@@ -88,6 +103,12 @@
     return Number.isNaN(d.getTime()) ? String(isoOrMs) : d.toLocaleString("ru-RU");
   }
 
+  function providerLabel(p) {
+    if (p === "google") return "Google";
+    if (p === "email") return "Почта";
+    return "GitHub";
+  }
+
   async function loadAll() {
     if (!state.token) {
       showView("auth-view");
@@ -97,6 +118,7 @@
     try {
       const me = await api("/api/me");
       state.user = me.user;
+      q("btn-gate-send-email").hidden = !me.user.email_2fa_enabled;
       if (me.user.twofa_enabled && !me.user.twofa_verified) {
         showView("gate-view");
         return;
@@ -114,32 +136,56 @@
   function renderProfile(user) {
     q("profile-avatar").src = user.avatar_url || "assets/notcode-app-icon.svg";
     q("profile-name").textContent = user.provider === "github" ? `@${user.username}` : user.username;
-    q("profile-provider").textContent = user.provider === "google" ? "Google" : "GitHub";
+    q("profile-provider").textContent = `Вход: ${providerLabel(user.provider)}`;
+
     const badge = q("profile-twofa-badge");
     badge.className = `acc-badge ${user.twofa_enabled ? "acc-badge-ok" : "acc-badge-warn"}`;
     badge.textContent = user.twofa_enabled ? "2FA активна" : "2FA выключена";
     q("profile-expiry").textContent = `До ${formatDate(user.expires_at)}`;
+
+    // Привязанные аккаунты
+    q("link-github-status").textContent = user.github_linked
+      ? `Привязан: @${user.github_login || user.username}`
+      : "Не привязан";
+    q("btn-link-github").textContent = user.github_linked ? "Перепривязать GitHub" : "Привязать GitHub";
+
+    q("link-google-status").textContent = user.google_linked
+      ? `Привязан: ${user.google_email || "Google"}`
+      : "Не привязан";
+    q("btn-link-google").textContent = user.google_linked ? "Перепривязать Google" : "Привязать Google";
+
+    q("link-email-status").textContent = user.email
+      ? `${user.email} (${user.email_verified ? "подтверждена" : "не подтверждена"})`
+      : "Не привязана";
   }
 
   async function loadTwoFactor() {
     q("twofa-error").textContent = "";
     const status = await api("/api/2fa/status");
     const pill = q("twofa-status-pill");
-    if (status.enabled) {
+    if (status.totpEnabled) {
       pill.className = "acc-badge acc-badge-ok";
-      pill.textContent = "ВКЛЮЧЕНА";
+      pill.textContent = "TOTP ВКЛ";
       q("twofa-disabled-box").hidden = true;
       q("twofa-enabled-box").hidden = false;
       q("twofa-recovery-count").textContent = `${status.recoveryRemaining} / 8`;
     } else {
       pill.className = "acc-badge acc-badge-warn";
-      pill.textContent = "ВЫКЛЮЧЕНА";
+      pill.textContent = status.emailTwofaEnabled ? "EMAIL 2FA" : "ВЫКЛЮЧЕНА";
       q("twofa-enabled-box").hidden = true;
       q("twofa-disabled-box").hidden = false;
       q("twofa-setup-box").hidden = true;
     }
+
+    q("email-2fa-status").textContent = status.emailTwofaEnabled
+      ? "Включено (код отправляется на привязанную почту)"
+      : "Выключено";
+    q("btn-toggle-email-2fa").textContent = status.emailTwofaEnabled ? "Выключить" : "Включить";
+    q("btn-toggle-email-2fa").dataset.enabled = status.emailTwofaEnabled ? "1" : "0";
+
     if (state.user) {
       state.user.twofa_enabled = status.enabled;
+      state.user.email_2fa_enabled = status.emailTwofaEnabled;
       renderProfile(state.user);
     }
   }
@@ -172,81 +218,145 @@
     try {
       const data = await api("/api/vault?since=0");
       const items = Array.isArray(data.items) ? data.items : [];
-      const providers = items.filter((it) => it.kind === "provider");
-      const chats = items.filter((it) => it.kind === "chat");
-      q("vault-chat-count").textContent = String(chats.length);
+      state.providers = items.filter((it) => it.kind === "provider");
+      state.chats = items.filter((it) => it.kind === "chat").sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-      if (!providers.length) {
-        listEl.innerHTML = `<p class="acc-muted">Сохранённых API-ключей пока нет. Добавьте первый ключ ниже — он будет надёжно зашифрован.</p>`;
-        return;
-      }
+      q("menu-key-count").textContent = String(state.providers.length);
+      q("menu-chat-count").textContent = String(state.chats.length);
 
-      listEl.replaceChildren(...providers.map((item) => {
-        const d = item.data || {};
-        const wrap = document.createElement("div");
-        wrap.className = "acc-vault-item";
-
-        const info = document.createElement("div");
-        const title = document.createElement("div");
-        title.className = "acc-vault-title";
-        title.textContent = d.name || item.id;
-
-        const meta = document.createElement("div");
-        meta.className = "acc-vault-meta";
-        const revealed = state.revealedVaultIds.has(item.id);
-        const keyText = revealed ? (d.apiKey || "—") : maskKey(d.apiKey);
-        const parts = [`Ключ: ${keyText}`];
-        if (d.model) parts.push(`Модель: ${d.model}`);
-        if (d.baseUrl) parts.push(`URL: ${d.baseUrl}`);
-        meta.textContent = parts.join(" · ");
-
-        info.append(title, meta);
-
-        const actions = document.createElement("div");
-        actions.className = "acc-vault-actions";
-
-        const toggleBtn = document.createElement("button");
-        toggleBtn.type = "button";
-        toggleBtn.className = "acc-btn acc-btn-sm";
-        toggleBtn.textContent = revealed ? "Скрыть" : "Показать";
-        toggleBtn.onclick = () => {
-          if (state.revealedVaultIds.has(item.id)) state.revealedVaultIds.delete(item.id);
-          else state.revealedVaultIds.add(item.id);
-          loadVault();
-        };
-
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "acc-btn acc-btn-sm";
-        copyBtn.textContent = "Копировать";
-        copyBtn.onclick = async () => {
-          await navigator.clipboard.writeText(String(d.apiKey || ""));
-          toast("API-ключ скопирован");
-        };
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "acc-btn acc-btn-sm acc-btn-danger";
-        delBtn.textContent = "Удалить";
-        delBtn.onclick = async () => {
-          if (!confirm(`Удалить ключ «${d.name || item.id}» из хранилища?`)) return;
-          try {
-            await api(`/api/vault/provider/${encodeURIComponent(item.id)}`, { method: "DELETE" });
-            toast("Ключ удалён");
-            loadVault();
-          } catch (err) {
-            q("vault-error").textContent = err.message;
-          }
-        };
-
-        actions.append(toggleBtn, copyBtn, delBtn);
-        wrap.append(info, actions);
-        return wrap;
-      }));
+      renderVaultProviders();
+      renderChatSection();
     } catch (err) {
       q("vault-error").textContent = err.message;
       listEl.innerHTML = "";
     }
+  }
+
+  function renderVaultProviders() {
+    const listEl = q("vault-list");
+    if (!state.providers.length) {
+      listEl.innerHTML = `<p class="acc-muted">Сохранённых API-ключей пока нет. Добавьте первый ключ ниже.</p>`;
+      return;
+    }
+    listEl.replaceChildren(...state.providers.map((item) => {
+      const d = item.data || {};
+      const wrap = document.createElement("div");
+      wrap.className = "acc-link-row";
+
+      const info = document.createElement("div");
+      const title = document.createElement("div");
+      title.style.fontWeight = "700";
+      title.textContent = d.name || item.id;
+
+      const meta = document.createElement("div");
+      meta.className = "acc-muted";
+      const revealed = state.revealedVaultIds.has(item.id);
+      const parts = [`Ключ: ${revealed ? (d.apiKey || "—") : maskKey(d.apiKey)}`];
+      if (d.model) parts.push(`Модель: ${d.model}`);
+      if (d.baseUrl) parts.push(`URL: ${d.baseUrl}`);
+      meta.textContent = parts.join(" · ");
+      info.append(title, meta);
+
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "acc-btn acc-btn-sm";
+      toggleBtn.textContent = revealed ? "Скрыть" : "Показать";
+      toggleBtn.onclick = () => {
+        if (state.revealedVaultIds.has(item.id)) state.revealedVaultIds.delete(item.id);
+        else state.revealedVaultIds.add(item.id);
+        renderVaultProviders();
+      };
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "acc-btn acc-btn-sm";
+      copyBtn.textContent = "Копировать";
+      copyBtn.onclick = async () => {
+        await navigator.clipboard.writeText(String(d.apiKey || ""));
+        toast("API-ключ скопирован");
+      };
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "acc-btn acc-btn-sm acc-btn-danger";
+      delBtn.textContent = "Удалить";
+      delBtn.onclick = async () => {
+        if (!confirm(`Удалить ключ «${d.name || item.id}» из хранилища?`)) return;
+        await api(`/api/vault/provider/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+        toast("Ключ удалён");
+        loadVault();
+      };
+
+      actions.append(toggleBtn, copyBtn, delBtn);
+      wrap.append(info, actions);
+      return wrap;
+    }));
+  }
+
+  function renderChatSection() {
+    const select = q("chat-provider-select");
+    const prev = select.value;
+    if (!state.providers.length) {
+      select.innerHTML = `<option value="">Нет ключей — добавьте в Vault</option>`;
+    } else {
+      select.replaceChildren(...state.providers.map((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.data?.name || p.id;
+        return opt;
+      }));
+      if (prev && state.providers.some((p) => p.id === prev)) select.value = prev;
+    }
+
+    if (!state.activeChatId && state.chats.length) {
+      state.activeChatId = state.chats[0].id;
+    }
+
+    const threadList = q("chat-thread-list");
+    if (!state.chats.length) {
+      threadList.innerHTML = `<p class="acc-muted" style="padding:6px">Чатов пока нет</p>`;
+    } else {
+      threadList.replaceChildren(...state.chats.map((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chat-thread-btn ${c.id === state.activeChatId ? "active" : ""}`;
+        btn.textContent = (c.data?.title || "Новый чат").slice(0, 32);
+        btn.onclick = () => {
+          state.activeChatId = c.id;
+          renderChatSection();
+        };
+        return btn;
+      }));
+    }
+
+    const active = state.chats.find((c) => c.id === state.activeChatId);
+    const msgBox = q("chat-messages");
+    const msgs = Array.isArray(active?.data?.messages) ? active.data.messages : [];
+    if (!msgs.length) {
+      msgBox.innerHTML = `<p class="acc-muted" style="margin:auto;text-align:center">Выберите сохранённый ключ сверху и напишите первое сообщение.</p>`;
+    } else {
+      msgBox.replaceChildren(...msgs.map((m) => {
+        const div = document.createElement("div");
+        div.className = `chat-msg ${m.role === "user" ? "chat-msg-user" : "chat-msg-assistant"}`;
+        div.textContent = m.content || "";
+        return div;
+      }));
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+  }
+
+  async function saveChatToVault(chatId, title, messages) {
+    const updatedAt = Date.now();
+    await api("/api/vault", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: [{ kind: "chat", id: chatId, updatedAt, data: { title, messages } }],
+      }),
+    });
   }
 
   async function loadSessions() {
@@ -254,18 +364,33 @@
     try {
       const data = await api("/api/sessions");
       const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+      q("menu-sess-count").textContent = String(sessions.length);
+
       if (!sessions.length) {
         listEl.innerHTML = `<p class="acc-muted">Активных сессий нет.</p>`;
         return;
       }
       listEl.replaceChildren(...sessions.map((s) => {
         const row = document.createElement("div");
-        row.className = "acc-session-row";
+        row.className = "acc-link-row";
+
         const left = document.createElement("div");
-        left.innerHTML = `<b class="acc-input-mono">${s.id}</b> · создана ${formatDate(s.createdAt)}`;
+        const title = document.createElement("div");
+        title.style.fontWeight = "700";
+        const loc = [s.city, s.country].filter(Boolean).join(", ");
+        title.textContent = `${s.device || "Устройство"}${loc ? ` · ${loc}` : ""}`;
+
+        const meta = document.createElement("div");
+        meta.className = "acc-muted";
+        const metaParts = [];
+        if (s.ip) metaParts.push(`IP: ${s.ip}`);
+        if (s.loginProvider) metaParts.push(`Вход: ${providerLabel(s.loginProvider)}`);
+        metaParts.push(`Активность: ${formatDate(s.lastSeenAt || s.createdAt)}`);
+        meta.textContent = metaParts.join(" · ");
+        left.append(title, meta);
+
         const right = document.createElement("div");
-        right.style.display = "flex";
-        right.style.gap = "8px";
+        right.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap";
         if (s.isCurrent) {
           const cur = document.createElement("span");
           cur.className = "acc-badge acc-badge-ok";
@@ -278,6 +403,18 @@
           tfa.textContent = "2FA OK";
           right.append(tfa);
         }
+        if (!s.isCurrent) {
+          const killBtn = document.createElement("button");
+          killBtn.type = "button";
+          killBtn.className = "acc-btn acc-btn-sm acc-btn-danger";
+          killBtn.textContent = "Завершить";
+          killBtn.onclick = async () => {
+            await api(`/api/sessions/${s.id}`, { method: "DELETE" });
+            toast("Сессия завершена");
+            loadSessions();
+          };
+          right.append(killBtn);
+        }
         row.append(left, right);
         return row;
       }));
@@ -286,7 +423,10 @@
     }
   }
 
-  // ---- Event handlers ----
+  // ---- Navigation & Auth ----
+  document.querySelectorAll(".acc-menu-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+  });
 
   q("btn-github-login").onclick = () => {
     location.href = `${API_BASE}/auth/github?source=site&next=${encodeURIComponent(siteSelfUrl())}`;
@@ -294,17 +434,83 @@
   q("btn-google-login").onclick = () => {
     location.href = `${API_BASE}/auth/google?source=site&next=${encodeURIComponent(siteSelfUrl())}`;
   };
-  q("btn-manual-login").onclick = () => {
-    const tok = q("manual-token-input").value.trim();
-    if (!tok) {
-      q("auth-error").textContent = "Вставьте токен сессии (ncs_...)";
-      return;
-    }
+
+  q("btn-email-request").onclick = async () => {
+    const email = q("email-login-input").value.trim();
     q("auth-error").textContent = "";
-    setToken(tok);
-    loadAll();
+    try {
+      await api("/api/auth/email/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      q("email-login-code-box").hidden = false;
+      toast(`Код отправлен на ${email}`);
+    } catch (err) {
+      q("auth-error").textContent = err.message;
+    }
   };
 
+  q("btn-email-verify").onclick = async () => {
+    const email = q("email-login-input").value.trim();
+    const code = q("email-login-code").value.trim();
+    q("auth-error").textContent = "";
+    try {
+      const res = await api("/api/auth/email/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code }),
+      });
+      setToken(res.token);
+      q("email-login-code").value = "";
+      await loadAll();
+    } catch (err) {
+      q("auth-error").textContent = err.message;
+    }
+  };
+
+  // ---- Linking ----
+  q("btn-link-github").onclick = () => {
+    location.href = `${API_BASE}/auth/github?source=site&token=${encodeURIComponent(state.token)}&next=${encodeURIComponent(siteSelfUrl())}`;
+  };
+  q("btn-link-google").onclick = () => {
+    location.href = `${API_BASE}/auth/google?token=${encodeURIComponent(state.token)}&next=${encodeURIComponent(siteSelfUrl())}`;
+  };
+  q("btn-link-email-send").onclick = async () => {
+    q("overview-error").textContent = "";
+    const email = q("link-email-input").value.trim();
+    try {
+      await api("/api/email/link/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      q("link-email-code-box").hidden = false;
+      toast(`Код подтверждения отправлен на ${email}`);
+    } catch (err) {
+      q("overview-error").textContent = err.message;
+    }
+  };
+  q("btn-link-email-confirm").onclick = async () => {
+    q("overview-error").textContent = "";
+    const email = q("link-email-input").value.trim();
+    const code = q("link-email-code").value.trim();
+    try {
+      await api("/api/email/link/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code }),
+      });
+      q("link-email-code-box").hidden = true;
+      q("link-email-code").value = "";
+      toast("Почта подтверждена и привязана");
+      await loadAll();
+    } catch (err) {
+      q("overview-error").textContent = err.message;
+    }
+  };
+
+  // ---- Gate & Logout ----
   q("btn-gate-verify").onclick = async () => {
     const code = q("gate-code-input").value.trim();
     q("gate-error").textContent = "";
@@ -317,6 +523,15 @@
       q("gate-code-input").value = "";
       toast("2FA подтверждена");
       await loadAll();
+    } catch (err) {
+      q("gate-error").textContent = err.message;
+    }
+  };
+  q("btn-gate-send-email").onclick = async () => {
+    q("gate-error").textContent = "";
+    try {
+      const res = await api("/api/2fa/email/send", { method: "POST" });
+      toast(`Код 2FA отправлен на ${res.email}`);
     } catch (err) {
       q("gate-error").textContent = err.message;
     }
@@ -335,6 +550,7 @@
   q("btn-gate-logout").onclick = logout;
   q("btn-refresh-all").onclick = () => loadAll().then(() => toast("Данные обновлены"));
 
+  // ---- 2FA ----
   q("btn-twofa-start").onclick = async () => {
     q("twofa-error").textContent = "";
     try {
@@ -347,13 +563,11 @@
       q("twofa-error").textContent = err.message;
     }
   };
-
   q("btn-copy-secret").onclick = async () => {
     if (!state.latestSecret) return;
     await navigator.clipboard.writeText(state.latestSecret);
     toast("Секретный ключ скопирован");
   };
-
   q("btn-twofa-confirm").onclick = async () => {
     q("twofa-error").textContent = "";
     const code = q("twofa-enable-code").value.trim();
@@ -382,13 +596,11 @@
       q("twofa-error").textContent = err.message;
     }
   };
-
   q("btn-copy-recovery").onclick = async () => {
     if (!state.latestRecoveryCodes.length) return;
     await navigator.clipboard.writeText(state.latestRecoveryCodes.join("\n"));
     toast("Коды восстановления скопированы");
   };
-
   q("btn-download-recovery-json").onclick = () => {
     if (!state.latestRecoveryCodes.length) return;
     const payload = {
@@ -405,14 +617,9 @@
     URL.revokeObjectURL(a.href);
     toast("Коды восстановления сохранены в JSON");
   };
-
   q("btn-twofa-disable").onclick = async () => {
     q("twofa-error").textContent = "";
     const code = q("twofa-disable-code").value.trim();
-    if (!code) {
-      q("twofa-error").textContent = "Введите текущий код 2FA";
-      return;
-    }
     try {
       await api("/api/2fa/disable", {
         method: "POST",
@@ -421,52 +628,57 @@
       });
       q("twofa-disable-code").value = "";
       q("twofa-recovery-box").hidden = true;
-      toast("2FA отключена");
+      toast("TOTP отключена");
+      await loadTwoFactor();
+    } catch (err) {
+      q("twofa-error").textContent = err.message;
+    }
+  };
+  q("btn-toggle-email-2fa").onclick = async () => {
+    q("twofa-error").textContent = "";
+    const enable = q("btn-toggle-email-2fa").dataset.enabled !== "1";
+    try {
+      await api("/api/2fa/email/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: enable }),
+      });
+      toast(enable ? "2FA по почте включена" : "2FA по почте выключена");
       await loadTwoFactor();
     } catch (err) {
       q("twofa-error").textContent = err.message;
     }
   };
 
+  // ---- Drive ----
   q("btn-drive-connect").onclick = () => {
     location.href = `${API_BASE}/auth/google?token=${encodeURIComponent(state.token)}&next=${encodeURIComponent(siteSelfUrl())}`;
   };
-
   q("btn-drive-disconnect").onclick = async () => {
     if (!confirm("Отвязать Google Drive от аккаунта NotCode?")) return;
-    q("drive-error").textContent = "";
-    try {
-      await api("/api/google", { method: "DELETE" });
-      toast("Google Drive отключён");
-      await loadDriveStatus();
-    } catch (err) {
-      q("drive-error").textContent = err.message;
-    }
+    await api("/api/google", { method: "DELETE" });
+    toast("Google Drive отключён");
+    await loadDriveStatus();
   };
-
   document.querySelectorAll("[data-backup-name]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const name = btn.getAttribute("data-backup-name");
-      q("drive-error").textContent = "";
-      try {
-        const res = await api(`/api/drive/backup?name=${encodeURIComponent(name)}`);
-        if (res && res.backup === null) {
-          toast(`Бэкап «${name}.json» ещё не создан в Google Drive`);
-          return;
-        }
-        const blob = new Blob([JSON.stringify(res, null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `${name}.json`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-        toast(`Скачан ${name}.json`);
-      } catch (err) {
-        q("drive-error").textContent = err.message;
+      const res = await api(`/api/drive/backup?name=${encodeURIComponent(name)}`);
+      if (res && res.backup === null) {
+        toast(`Бэкап «${name}.json» ещё не создан`);
+        return;
       }
+      const blob = new Blob([JSON.stringify(res, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast(`Скачан ${name}.json`);
     });
   });
 
+  // ---- Vault ----
   q("vault-add-form").onsubmit = async (e) => {
     e.preventDefault();
     q("vault-error").textContent = "";
@@ -475,7 +687,6 @@
     const baseUrl = q("vault-baseurl").value.trim();
     const apiKey = q("vault-apikey").value.trim();
     if (!name || !apiKey) return;
-
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "provider";
     const id = `${slug}-${Date.now().toString(36)}`.slice(0, 64);
     try {
@@ -483,14 +694,7 @@
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: [
-            {
-              kind: "provider",
-              id,
-              updatedAt: Date.now(),
-              data: { name, model, baseUrl, apiKey },
-            },
-          ],
+          items: [{ kind: "provider", id, updatedAt: Date.now(), data: { name, model, baseUrl, apiKey } }],
         }),
       });
       q("vault-name").value = "";
@@ -504,20 +708,83 @@
     }
   };
 
-  q("btn-revoke-others").onclick = async () => {
+  // ---- AI Chat ----
+  q("btn-new-chat").onclick = () => {
+    const id = `webchat-${Date.now().toString(36)}`;
+    state.chats.unshift({ id, updatedAt: Date.now(), data: { title: "Новый чат", messages: [] } });
+    state.activeChatId = id;
+    renderChatSection();
+  };
+
+  q("btn-delete-chat").onclick = async () => {
+    if (!state.activeChatId) return;
+    if (!confirm("Удалить текущий чат?")) return;
     try {
-      const res = await api("/api/sessions?scope=others", { method: "DELETE" });
-      toast(`Завершено сессий: ${res.revokedCount ?? 0}`);
-      await loadSessions();
-    } catch (err) {
-      toast(err.message);
+      await api(`/api/vault/chat/${encodeURIComponent(state.activeChatId)}`, { method: "DELETE" });
+    } catch {}
+    state.chats = state.chats.filter((c) => c.id !== state.activeChatId);
+    state.activeChatId = state.chats[0]?.id || "";
+    renderChatSection();
+    toast("Чат удалён");
+  };
+
+  q("chat-form").onsubmit = async (e) => {
+    e.preventDefault();
+    q("chat-error").textContent = "";
+    const providerId = q("chat-provider-select").value;
+    const model = q("chat-model-input").value.trim();
+    const text = q("chat-input").value.trim();
+    if (!providerId) {
+      q("chat-error").textContent = "Сначала добавьте API-ключ в разделе «Ключи API (Vault)».";
+      return;
     }
+    if (!text) return;
+
+    if (!state.activeChatId) {
+      const id = `webchat-${Date.now().toString(36)}`;
+      state.chats.unshift({ id, updatedAt: Date.now(), data: { title: text.slice(0, 32), messages: [] } });
+      state.activeChatId = id;
+    }
+    const chat = state.chats.find((c) => c.id === state.activeChatId);
+    if (!chat.data) chat.data = { title: text.slice(0, 32), messages: [] };
+    if (!Array.isArray(chat.data.messages)) chat.data.messages = [];
+    if (chat.data.messages.length === 0) chat.data.title = text.slice(0, 36);
+
+    chat.data.messages.push({ role: "user", content: text });
+    q("chat-input").value = "";
+    q("btn-chat-send").disabled = true;
+    renderChatSection();
+
+    try {
+      const res = await api("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerId, model, messages: chat.data.messages }),
+      });
+      chat.data.messages.push({ role: "assistant", content: res.reply || "(пустой ответ)" });
+      chat.updatedAt = Date.now();
+      await saveChatToVault(chat.id, chat.data.title, chat.data.messages);
+      q("menu-chat-count").textContent = String(state.chats.length);
+      renderChatSection();
+    } catch (err) {
+      q("chat-error").textContent = err.message;
+    } finally {
+      q("btn-chat-send").disabled = false;
+    }
+  };
+
+  q("btn-revoke-others").onclick = async () => {
+    const res = await api("/api/sessions?scope=others", { method: "DELETE" });
+    toast(`Завершено сессий: ${res.revokedCount ?? 0}`);
+    await loadSessions();
   };
 
   // Init
   const hash = consumeUrlHash();
   if (hash.token) setToken(hash.token);
-  if (hash.error) q("auth-error").textContent = "Ошибка авторизации OAuth. Попробуйте ещё раз.";
+  if (hash.error === "github_taken") q("overview-error").textContent = "Этот GitHub-аккаунт уже привязан к другому пользователю NotCode.";
+  else if (hash.error) q("auth-error").textContent = "Ошибка авторизации OAuth. Попробуйте ещё раз.";
   if (hash.drive === "connected") toast("Google Drive успешно подключён!");
+  if (hash.linked === "github") toast("GitHub успешно привязан к аккаунту!");
   loadAll();
 })();
