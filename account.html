@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#191c20" />
     <meta
       name="description"
-      content="Личный кабинет NotCode: двухфакторная аутентификация (2FA), зашифрованное хранилище API-ключей в Cloudflare, резервные копии Google Drive и управление сессиями."
+      content="Личный кабинет NotCode: двухфакторная аутентификация (2FA), зашифрованное хранилище API-ключей, резервные копии Google Drive и управление сессиями."
     />
     <title>Аккаунт и безопасность — NotCode</title>
     <link rel="icon" href="assets/notcode-app-icon.svg" type="image/svg+xml" />
@@ -326,7 +326,7 @@
         <div>
           <h1>Аккаунт и <span>безопасность</span></h1>
           <p class="acc-lead">
-            Управляйте двухфакторной защитой (TOTP), зашифрованным хранилищем API-ключей в Cloudflare,
+            Управляйте двухфакторной защитой (TOTP), зашифрованным хранилищем API-ключей,
             резервными копиями Google Drive и активными сессиями NotCode.
           </p>
         </div>
@@ -417,7 +417,7 @@
             <div id="twofa-disabled-box" hidden>
               <p class="acc-muted">
                 Подключите Google Authenticator, Microsoft Authenticator, 1Password или Aegis.
-                Секрет шифруется на сервере Cloudflare Workers и никогда не передаётся сторонним QR-сервисам.
+                Секрет шифруется на сервере и никогда не передаётся сторонним QR-сервисам.
               </p>
               <button class="acc-btn acc-btn-primary" id="btn-twofa-start" type="button" style="margin-top: 12px;">
                 Включить 2FA-аутентификатор
@@ -501,9 +501,9 @@
           <section class="acc-card acc-span-2">
             <div class="acc-card-head">
               <div>
-                <h2>Cloudflare Vault · Зашифрованные API-ключи</h2>
+                <h2>NotCode Vault · Зашифрованные API-ключи</h2>
                 <p>
-                  Ключи шифруются AES-256-GCM на стороне Cloudflare Workers перед записью в D1 и синхронизируются с NotCode.
+                  Ключи шифруются AES-256-GCM перед сохранением в облаке и синхронизируются с NotCode.
                   Синхронизировано зашифрованных чатов: <b id="vault-chat-count" style="color: var(--ink);">0</b>.
                 </p>
               </div>
@@ -532,7 +532,7 @@
                 <input id="vault-apikey" class="acc-input acc-input-mono" type="password" required placeholder="sk-..." />
               </label>
               <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="acc-btn acc-btn-primary" id="btn-vault-save" type="submit">Сохранить ключ в Cloudflare Vault</button>
+                <button class="acc-btn acc-btn-primary" id="btn-vault-save" type="submit">Сохранить ключ в хранилище</button>
               </div>
             </form>
             <p class="acc-error" id="vault-error"></p>

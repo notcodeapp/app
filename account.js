@@ -177,7 +177,7 @@
       q("vault-chat-count").textContent = String(chats.length);
 
       if (!providers.length) {
-        listEl.innerHTML = `<p class="acc-muted">Сохранённых API-ключей пока нет. Добавьте первый ключ ниже — он будет зашифрован в Cloudflare.</p>`;
+        listEl.innerHTML = `<p class="acc-muted">Сохранённых API-ключей пока нет. Добавьте первый ключ ниже — он будет надёжно зашифрован.</p>`;
         return;
       }
 
@@ -229,7 +229,7 @@
         delBtn.className = "acc-btn acc-btn-sm acc-btn-danger";
         delBtn.textContent = "Удалить";
         delBtn.onclick = async () => {
-          if (!confirm(`Удалить ключ «${d.name || item.id}» из Cloudflare Vault?`)) return;
+          if (!confirm(`Удалить ключ «${d.name || item.id}» из хранилища?`)) return;
           try {
             await api(`/api/vault/provider/${encodeURIComponent(item.id)}`, { method: "DELETE" });
             toast("Ключ удалён");
@@ -480,7 +480,7 @@
       q("vault-model").value = "";
       q("vault-baseurl").value = "";
       q("vault-apikey").value = "";
-      toast("Ключ зашифрован и сохранён в Cloudflare Vault");
+      toast("Ключ зашифрован и сохранён в хранилище");
       await loadVault();
     } catch (err) {
       q("vault-error").textContent = err.message;
