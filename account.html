@@ -377,8 +377,67 @@
       }
 
       @media (max-width: 920px) {
-        .acc-shell, .chat-layout, .acc-form-grid { grid-template-columns: 1fr; }
-        .acc-menu { position: static; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+        .acc-shell { grid-template-columns: 1fr; gap: 14px; }
+        .acc-menu {
+          position: static;
+          display: flex;
+          overflow-x: auto;
+          gap: 8px;
+          padding: 8px;
+          border-radius: 14px;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+        }
+        .acc-menu::-webkit-scrollbar { display: none; }
+        .acc-menu-btn {
+          flex: 0 0 auto;
+          width: auto;
+          white-space: nowrap;
+          padding: 9px 13px;
+          font-size: 13px;
+        }
+        .chat-layout { grid-template-columns: 1fr; min-height: auto; gap: 12px; }
+        .chat-thread-list {
+          display: flex;
+          flex-direction: row;
+          overflow-x: auto;
+          max-height: none;
+          gap: 6px;
+          scrollbar-width: none;
+        }
+        .chat-thread-list::-webkit-scrollbar { display: none; }
+        .chat-thread-btn {
+          flex: 0 0 auto;
+          width: auto;
+          max-width: 190px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .acc-form-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 600px) {
+        .acc-main { padding: 22px 0 60px; }
+        .acc-hero { margin-bottom: 16px; }
+        .acc-hero h1 { font-size: clamp(24px, 7.5vw, 32px); }
+        .acc-lead { font-size: 13.5px; }
+        .acc-card { padding: 16px; border-radius: 16px; }
+        .acc-auth-wrap { margin-top: 16px; }
+        .acc-input, .acc-select, .acc-textarea { font-size: 16px; }
+        .acc-avatar { width: 44px; height: 44px; }
+        .acc-profile-name { font-size: 17px; }
+        .acc-qr-box { flex-direction: column; text-align: center; padding: 14px; gap: 14px; }
+        .acc-qr-svg svg { max-width: 176px; height: auto; }
+        .chat-topbar { padding: 10px 12px; }
+        .chat-topbar select, .chat-topbar input { max-width: 100% !important; width: 100%; }
+        .chat-messages { padding: 12px; min-height: 220px; max-height: 48vh; }
+        .chat-msg { max-width: 92%; font-size: 14px; padding: 10px 12px; }
+        .chat-compose { flex-direction: column; padding: 10px; }
+        .chat-compose button { width: 100%; }
+        .acc-toast { left: 14px; right: 14px; bottom: 14px; max-width: none; text-align: center; }
+      }
+      @media (max-width: 400px) {
+        .acc-recovery-grid { grid-template-columns: 1fr; }
       }
     </style>
   </head>
@@ -389,9 +448,9 @@
         <span>notcode<span class="brand-dot">.</span></span>
       </a>
       <nav class="header-nav" aria-label="Навигация">
-        <a class="nav-link" href="index.html">Главная</a>
-        <a class="nav-link" href="goals.html">Цели</a>
-        <a class="nav-link" href="account.html" aria-current="page" style="color: var(--accent); font-weight: 700;">Аккаунт</a>
+        <a class="header-link header-link-ghost" href="index.html">Главная</a>
+        <a class="header-link header-link-ghost" href="goals.html">Цели</a>
+        <a class="header-link header-link-ghost active" href="account.html" aria-current="page">Аккаунт</a>
         <a class="header-link" href="download.html">
           Скачать
           <span aria-hidden="true">↓</span>
