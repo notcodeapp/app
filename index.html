@@ -42,7 +42,10 @@
     <main id="top">
       <section class="hero wrap" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <div class="eyebrow-pill"><span class="live-dot"></span><span>ANDROID v1.2.9 · WINDOWS v0.3.11</span></div>
+          <div class="eyebrow-row">
+            <div class="eyebrow-pill"><span class="live-dot"></span><span>ANDROID v1.2.9 · WINDOWS v0.3.11</span></div>
+            <a class="eyebrow-pill eyebrow-studio" href="#studio"><span class="live-dot live-dot-lime"></span><span>NOTCODE STUDIO · РЕЛИЗ 8 ДЕКАБРЯ ↗</span></a>
+          </div>
           <h1 id="hero-title">Ваш код.<br />Ваш ключ.<br />Ваш контроль<span>.</span></h1>
           <p class="hero-description">
             NotCode — единая среда разработки для ПК и Android в стиле Material You 3.
@@ -88,7 +91,45 @@
       </section>
 
       <section class="feature-strip" aria-label="Возможности NotCode">
-        <p class="wrap"><b>Внутри NotCode</b><span>AI-агент</span><span>500+ GGUF офлайн</span><span>Google + GitHub</span><span>Ubuntu / CMD / PS</span><span>Сборка 65+ форматов</span></p>
+        <p class="wrap"><b>Внутри NotCode</b><span>AI-агент</span><span>500+ GGUF офлайн</span><span>Google + GitHub</span><span>Ubuntu / CMD / PS</span><span>NotCode Studio · 8 декабря</span></p>
+      </section>
+
+      <section id="studio" class="studio-spotlight wrap" aria-labelledby="studio-title">
+        <div class="studio-card">
+          <div class="studio-copy">
+            <div class="studio-head">
+              <img class="studio-icon" src="assets/notcode-studio-icon.svg" alt="NotCode Studio" width="52" height="52" />
+              <span class="studio-release-badge"><span class="live-dot live-dot-lime"></span>РЕЛИЗ 8 ДЕКАБРЯ</span>
+            </div>
+            <h2 id="studio-title">NotCode <span>Studio</span> — ИИ-студия фото и 2D-видео</h2>
+            <p class="studio-lead">
+              Новое мобильное приложение в экосистеме NotCode для создания постеров, обложек и 2D motion-роликов прямо на телефоне и планшете.
+            </p>
+            <ul class="studio-points">
+              <li><span>✦</span><span><b>Фото до 20 шт. и 2D-видео до 120 FPS</b> с аппаратным рендером на видеочипе <code>MediaCodec</code></span></li>
+              <li><span>✦</span><span><b>Встроенный Ubuntu / Alpine PRoot</b> с Python, Pillow, NumPy и FFmpeg — нужные пакеты уже внутри</span></li>
+              <li><span>✦</span><span><b>Первоначальная настройка + Vault:</b> вход через GitHub, Google или Email-код, автофетч <code>/models</code> и оффлайн GGUF</span></li>
+              <li><span>✦</span><span><b>Телефоны и планшеты:</b> адаптивная вёрстка + 3-панельный студийный режим с живым монитором рендера</span></li>
+            </ul>
+            <div class="hero-actions">
+              <a class="button button-primary" href="https://youtube.com/shorts/U6EG3nomYRo" target="_blank" rel="noopener noreferrer">
+                Смотреть Shorts (8 декабря) ↗
+              </a>
+              <a class="button button-secondary" href="https://t.me/NotCodeAI" target="_blank" rel="noopener noreferrer">
+                Следить в @NotCodeAI ↗
+              </a>
+            </div>
+          </div>
+          <div class="studio-shorts-frame" aria-label="Тизер NotCode Studio на YouTube Shorts">
+            <iframe
+              src="https://www.youtube.com/embed/U6EG3nomYRo?rel=0"
+              title="NotCode Studio — Релиз 8 декабря #Shorts"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </div>
       </section>
 
       <section id="features" class="wrap" aria-labelledby="features-title">
@@ -183,6 +224,13 @@
             <p>Нативное приложение v0.3.11 на Tauri + Rust: лёгкое, быстрое, с полным редактором, терминалом и сборщиком 65+ форматов.</p>
             <span class="badge badge-ready" id="badge-windows">ДОСТУПЕН</span>
             <a class="card-link" href="download.html?platform=windows">Скачать EXE →</a>
+          </article>
+          <article class="platform-card">
+            <img src="assets/notcode-studio-icon.svg" alt="NotCode Studio" width="32" height="32" />
+            <h3>NotCode Studio · Релиз 8 декабря</h3>
+            <p>Отдельное приложение для генерации фото и 2D-анимации до 120 FPS на GPU телефона (MediaCodec), с Ubuntu/Alpine PRoot и планшетным режимом.</p>
+            <span class="badge badge-ready">РЕЛИЗ 8 ДЕКАБРЯ</span>
+            <a class="card-link" href="https://youtube.com/shorts/U6EG3nomYRo" target="_blank" rel="noopener noreferrer">Смотреть анонс #Shorts ↗</a>
           </article>
           <article class="platform-card">
             <img src="assets/rustore.svg" alt="" width="32" height="32" />
